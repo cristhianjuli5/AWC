@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatApp Real - Firebase</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: #000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            /* SE ELIMINÓ: align-items: center; */
+            overflow-y: auto; /* AÑADIDO: Permite el desplazamiento vertical del body */
+            padding: 20px 0; /* AÑADIDO: Para evitar que el contenedor se pegue a los bordes */
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(90deg, transparent 98%, #00ff00 100%) 0 0 / 20px 20px,
+                linear-gradient(transparent 98%, #00ff00 100%) 0 0 / 20px 20px;
+            opacity: 0.03;
+            z-index: -1;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 255, 0, 0.1) 0%, transparent 70%);
+            z-index: -1;
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.1; }
+            50% { opacity: 0.3; }
+        }
+
+        .container {
+            width: 90%;
+            max-width: 900px;
+            max-height: calc(100vh - 40px); /* AÑADIDO: Calcula la altura para que siempre quepa en la pantalla */
+            background: rgba(0, 0, 0, 0.95);
+            border: 2px solid #00ff00;
+            border-radius: 0;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 0, 0.3),
+                inset 0 0 20px rgba(0, 255, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            /* SE ELIMINÓ: margin: 20px 0; */
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ff00, transparent);
+            animation: scan 2s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .setup-screen {
+            padding: 40px;
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            color: #00ff00;
+            overflow-y: auto;
+        }
+
+        .setup-screen h1 {
+            color: #00ff00;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+            letter-spacing: 3px;
+        }
+
+        .setup-screen p {
+            color: #00cc00;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+
+        .config-section {
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: left;
+            position: relative;
+        }
+
+        .config-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: #00ff00;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        .config-section h3 {
+            color: #00ff00;
+            margin-bottom: 15px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #00cc00;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00ff00;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            margin: 8px 0;
+            transition: all 0.3s ease;
+        }
+
+        .config-input:focus {
+            outline: none;
+            border-color: #00ff00;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+            background: rgba(0, 255, 0, 0.1);
+        }
+
+        .config-input::placeholder {
+            color: #006600;
+        }
+
+        .config-btn {
+            background: transparent;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            padding: 12px 25px;
+            cursor: pointer;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            margin: 5px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .config-btn:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .config-btn:active {
+            transform: translateY(0);
+        }
+
+        .config-btn.secondary {
+            border-color: #666;
+            color: #666;
+        }
+
+        .config-btn.secondary:hover {
+            border-color: #999;
+            color: #999;
+            background: rgba(102, 102, 102, 0.1);
+            box-shadow: 0 0 15px rgba(102, 102, 102, 0.4);
+        }
+
+        .header {
+            background: rgba(0, 0, 0, 0.9);
+            border-bottom: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ff00, transparent);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { box-shadow: 0 0 5px rgba(0, 255, 0, 0.5); }
+            to { box-shadow: 0 0 20px rgba(0, 255, 0, 0.8); }
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .status {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            color: #00cc00;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.9);
+            border-right: 1px solid rgba(0, 255, 0, 0.2);
+        }
+
+        /* --- Estilo de la barra de desplazamiento (para el body y mensajes) --- */
+        
+        /* Para el body */
+        body::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        body::-webkit-scrollbar-track {
+            background: #000;
+        }
+
+        body::-webkit-scrollbar-thumb {
+            background: #00ff00;
+            border-radius: 0;
+            box-shadow: 0 0 8px rgba(0, 255, 0, 0.7);
+        }
+
+        body::-webkit-scrollbar-thumb:hover {
+            background: #99ff99;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 1);
+        }
+
+        /* Para el contenedor de mensajes */
+        .messages::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: #000;
+            border-left: 1px solid rgba(0, 255, 0, 0.3);
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: #00ff00;
+            border-radius: 0;
+            box-shadow: 0 0 8px rgba(0, 255, 0, 0.7);
+        }
+
+        .messages::-webkit-scrollbar-thumb:hover {
+            background: #99ff99;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 1);
+        }
+        /* --- FIN de estilo de la barra de desplazamiento --- */
+
+        .message {
+            margin: 15px 0;
+            max-width: 70%;
+            padding: 15px 20px;
+            word-wrap: break-word;
+            animation: slideIn 0.3s ease;
+            font-family: 'JetBrains Mono', monospace;
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .message.sent {
+            background: rgba(0, 255, 0, 0.1);
+            color: #00ff00;
+            margin-left: auto;
+            border: 1px solid #00ff00;
+            border-left: 4px solid #00ff00;
+        }
+
+        .message.received {
+            background: rgba(0, 0, 0, 0.8);
+            color: #00cc00;
+            border: 1px solid #00cc00;
+            border-left: 4px solid #00cc00;
+            margin-right: auto;
+        }
+
+        .message-info {
+            font-size: 0.75rem;
+            opacity: 0.6;
+            margin-top: 8px;
+            color: #006600;
+        }
+
+        .input-area {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.95);
+            border-top: 1px solid #00ff00;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 1px solid #00cc00;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00ff00;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #00ff00;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+            background: rgba(0, 255, 0, 0.05);
+        }
+
+        .message-input::placeholder {
+            color: #006600;
+        }
+
+        .send-btn {
+            background: transparent;
+            color: #00ff00;
+            border: 1px solid #00ff00;
+            width: 55px;
+            height: 55px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .send-btn:hover {
+            background: rgba(0, 255, 0, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.4);
+            transform: scale(1.05);
+        }
+
+        .send-btn::before {
+            content: '>';
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 255, 0, 0.1);
+            border: 1px solid #00ff00;
+            color: #00ff00;
+            padding: 15px 25px;
+            font-family: 'JetBrains Mono', monospace;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .error {
+            color: #ff0000;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .instructions {
+            background: rgba(0, 255, 0, 0.05);
+            border: 1px solid #00ff00;
+            padding: 20px;
+            margin: 20px 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #00cc00;
+            position: relative;
+        }
+
+        .instructions::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: #00ff00;
+        }
+
+        .instructions h3 {
+            color: #00ff00;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .step-number {
+            background: #00ff00;
+            color: #000;
+            width: 25px;
+            height: 25px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .terminal-cursor {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                width: 100%;
+                height: 100vh;
+                max-height: 100vh;
+                border: none;
+                margin: 0;
+            }
+
+            .message {
+                max-width: 85%;
+                padding: 12px 15px;
+            }
+
+            .setup-screen {
+                padding: 20px;
+            }
+
+            .setup-screen h1 {
+                font-size: 2rem;
+            }
+        }
+
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -2;
+            opacity: 0.1;
+        }
+
+        .matrix-char {
+            position: absolute;
+            color: #00ff00;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-100vh); opacity: 1; }
+            100% { transform: translateY(100vh); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="matrix-bg" id="matrixBg"></div>
+    
+    <div class="container">
+        <div id="setupScreen" class="setup-screen">
+            <h1>CHATAPP AWC<span class="terminal-cursor">_</span></h1>
+            <p>Chat NEW</p>
+            
+            <div class="config-section">
+                <h3>Configuración Firebase</h3>
+                <input type="text" id="apiKey" class="config-input" placeholder="API Key de Firebase">
+                <input type="text" id="authDomain" class="config-input" placeholder="Auth Domain (proyecto.firebaseapp.com)">
+                <input type="text" id="projectId" class="config-input" placeholder="Project ID">
+                <button class="config-btn" onclick="saveFirebaseConfig()">Guardar Configuración</button>
+                <button class="config-btn secondary" onclick="useDemo()">Usar Modo Demo</button>
+                <div id="configError" class="error"></div>
+            </div>
+
+            <div class="config-section">
+                <h3>Información de Usuario</h3>
+                <input type="text" id="usernameInput" class="config-input" placeholder="Tu nombre" maxlength="20">
+                <input type="text" id="roomInput" class="config-input" placeholder="Nombre del chat (opcional)" maxlength="30">
+                <button class="config-btn" onclick="joinChat()" id="joinBtn" disabled>Entrar al Chat</button>
+                <div id="userError" class="error"></div>
+            </div>
+        </div>
+
+        <div id="chatInterface" class="chat-area hidden">
+            <div class="header">
+                <h1 id="chatTitle">CHATAPP</h1>
+                <div class="status" id="userStatus">Conectado como: <span id="currentUser"></span></div>
+            </div>
+
+            <div class="messages" id="messagesContainer">
+                <div class="message received">
+                    <div>Chat iniciado! Espera a que se conecte la otra persona o comparte el enlace.</div>
+                    <div class="message-info">Sistema • Ahora</div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="messageInput" class="message-input" placeholder="Escribe tu mensaje..." maxlength="500">
+                <button class="send-btn" onclick="sendMessage()"></button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.0/firebase-app-compat.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/9.22.0/firebase-firestore-compat.min.js"></script>
+
+    <script>
+        // Variables globales
+        let currentUser = '';
+        let currentRoom = 'general';
+        let db = null;
+        let isFirebaseConnected = false;
+        let unsubscribe = null;
+
+        // Configuración Firebase
+        let firebaseConfig = {};
+
+        // Efecto matriz
+        function createMatrixEffect() {
+            const matrixBg = document.getElementById('matrixBg');
+            const chars = '01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜｦﾝ';
+            
+            setInterval(() => {
+                if (Math.random() < 0.1) {
+                    const char = document.createElement('div');
+                    char.className = 'matrix-char';
+                    char.textContent = chars[Math.floor(Math.random() * chars.length)];
+                    char.style.left = Math.random() * 100 + 'vw';
+                    char.style.animationDuration = (Math.random() * 3 + 2) + 's';
+                    matrixBg.appendChild(char);
+                    
+                    setTimeout(() => {
+                        char.remove();
+                    }, 5000);
+                }
+            }, 100);
+        }
+
+        // Inicializar efecto matriz
+        createMatrixEffect();
+
+        // Guardar configuración Firebase
+        function saveFirebaseConfig() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const authDomain = document.getElementById('authDomain').value.trim();
+            const projectId = document.getElementById('projectId').value.trim();
+
+            if (!apiKey || !authDomain || !projectId) {
+                showError('configError', 'Por favor completa todos los campos de Firebase');
+                return;
+            }
+
+            firebaseConfig = {
+                apiKey: apiKey,
+                authDomain: authDomain,
+                projectId: projectId
+            };
+
+            try {
+                // Prevenir reinicialización
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                
+                db = firebase.firestore();
+                isFirebaseConnected = true;
+                
+                document.getElementById('joinBtn').disabled = false;
+                showNotification('Firebase configurado correctamente', 'success');
+                document.getElementById('configError').textContent = '';
+                
+            } catch (error) {
+                showError('configError', 'Error en la configuración de Firebase: ' + error.message);
+                isFirebaseConnected = false;
+            }
+        }
+
+        // Modo demo (sin Firebase real)
+        function useDemo() {
+            isFirebaseConnected = 'demo';
+            document.getElementById('joinBtn').disabled = false;
+            showNotification('Modo demo activado - Los mensajes no se guardarán', 'info');
+        }
+
+        // Unirse al chat
+        function joinChat() {
+            const username = document.getElementById('usernameInput').value.trim();
+            const room = document.getElementById('roomInput').value.trim() || 'general';
+
+            if (!username) {
+                showError('userError', 'Por favor ingresa tu nombre');
+                return;
+            }
+
+            if (!isFirebaseConnected) {
+                showError('userError', 'Primero configura Firebase o usa el modo demo');
+                return;
+            }
+
+            currentUser = username;
+            currentRoom = room;
+
+            // Mostrar interfaz de chat
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('chatInterface').classList.remove('hidden');
+            document.getElementById('currentUser').textContent = username;
+            document.getElementById('chatTitle').textContent = `SALA: ${currentRoom.toUpperCase()}`;
+
+
+            if (isFirebaseConnected === true) {
+                // Escuchar mensajes en tiempo real
+                listenToMessages();
+                // Enviar mensaje de conexión
+                sendSystemMessage(`${username} se ha conectado`);
+            }
+
+            showNotification(`Conectado como ${username}!`, 'success');
+            addShareButton();
+        }
+
+        // Escuchar mensajes en tiempo real (Firestore)
+        function listenToMessages() {
+            if (!db) return;
+
+            // Limpiar listener anterior si existe
+            if (unsubscribe) {
+                unsubscribe();
+            }
+
+            const messagesContainer = document.getElementById('messagesContainer');
+            // Limpiar mensajes anteriores al unirse a una sala
+            messagesContainer.innerHTML = ''; 
+
+            unsubscribe = db.collection('chats')
+                .doc(currentRoom)
+                .collection('messages')
+                .orderBy('timestamp', 'asc')
+                .onSnapshot((snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === 'added') {
+                            const messageData = change.doc.data();
+                            // Convertir timestamp de Firestore a Date de JS si es necesario
+                            if (messageData.timestamp && typeof messageData.timestamp.toDate === 'function') {
+                                messageData.timestamp = messageData.timestamp.toDate();
+                            }
+                            displayMessage(messageData, messageData.sender !== currentUser);
+                        }
+                    });
+                }, (error) => {
+                    console.error("Error al escuchar mensajes: ", error);
+                    showNotification("Error de conexión con el chat.", "error");
+                });
+        }
+
+        // Enviar mensaje
+        async function sendMessage() {
+            const messageInput = document.getElementById('messageInput');
+            const messageText = messageInput.value.trim();
+
+            if (!messageText) return;
+
+            const message = {
+                text: messageText,
+                sender: currentUser,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                room: currentRoom
+            };
+
+            messageInput.value = '';
+
+            if (isFirebaseConnected === true && db) {
+                try {
+                    // No mostramos el mensaje localmente para evitar duplicados,
+                    // el listener de onSnapshot se encargará de mostrarlo.
+                    await db.collection('chats')
+                        .doc(currentRoom)
+                        .collection('messages')
+                        .add(message);
+                        
+                } catch (error) {
+                    showNotification('Error al enviar mensaje: ' + error.message, 'error');
+                    messageInput.value = messageText; // Devolver el texto si falla
+                }
+            } else {
+                // Modo demo
+                displayMessage({
+                    text: messageText,
+                    sender: currentUser,
+                    timestamp: new Date()
+                }, false);
+                
+                setTimeout(() => {
+                    displayMessage({
+                        text: "Mensaje recibido! (Modo demo - configura Firebase para chat real)",
+                        sender: "Sistema",
+                        timestamp: new Date()
+                    }, true);
+                }, 1000);
+            }
+        }
+
+        // Mostrar mensaje en la interfaz
+        function displayMessage(message, isReceived = false) {
+            const messagesContainer = document.getElementById('messagesContainer');
+            const messageDiv = document.createElement('div');
+            
+            const messageType = message.isSystem ? 'system' : (isReceived ? 'received' : 'sent');
+            messageDiv.className = `message ${messageType}`;
+
+            const time = message.timestamp ? new Date(message.timestamp) : new Date();
+            const timeString = time.toLocaleTimeString('es-ES', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            messageDiv.innerHTML = `
+                <div>${message.text}</div>
+                <div class="message-info">${message.sender} • ${timeString}</div>
+            `;
+
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // Enviar mensaje del sistema
+        async function sendSystemMessage(text) {
+            if (isFirebaseConnected !== true || !db) return;
+
+            try {
+                await db.collection('chats').doc(currentRoom).collection('messages').add({
+                    text: text,
+                    sender: 'Sistema',
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                    room: currentRoom,
+                    isSystem: true
+                });
+            } catch (error) {
+                console.error('Error enviando mensaje del sistema:', error);
+            }
+        }
+
+        // Agregar botón de compartir
+        function addShareButton() {
+            const header = document.querySelector('.header');
+            if(header.querySelector('.share-btn')) return; // Evitar duplicar el botón
+
+            const shareBtn = document.createElement('button');
+            shareBtn.innerHTML = 'COMPARTIR';
+            shareBtn.className = 'share-btn';
+            shareBtn.style.cssText = `
+                position: absolute;
+                right: 20px;
+                top: 50%;
+                transform: translateY(-50%);
+                background: transparent;
+                border: 1px solid #00ff00;
+                color: #00ff00;
+                padding: 8px 15px;
+                cursor: pointer;
+                font-size: 0.8rem;
+                font-family: 'JetBrains Mono', monospace;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                transition: all 0.3s ease;
+            `;
+            shareBtn.onmouseover = () => {
+                shareBtn.style.background = 'rgba(0, 255, 0, 0.1)';
+                shareBtn.style.boxShadow = '0 0 10px rgba(0, 255, 0, 0.3)';
+            };
+            shareBtn.onmouseout = () => {
+                shareBtn.style.background = 'transparent';
+                shareBtn.style.boxShadow = 'none';
+            };
+            shareBtn.onclick = shareChat;
+            header.style.position = 'relative';
+            header.appendChild(shareBtn);
+        }
+
+        // Compartir chat
+        function shareChat() {
+            const url = window.location.href;
+            const message = `Únete a mi chat en tiempo real!\n\nSala: ${currentRoom}\nEnlace: ${url}`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'ChatApp - Únete al chat',
+                    text: message,
+                    url: url
+                });
+            } else {
+                navigator.clipboard.writeText(message).then(() => {
+                    showNotification('Información del chat copiada!', 'success');
+                });
+            }
+        }
+
+        // Mostrar notificaciones
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification show';
+
+            const colors = {
+                error: '#ff0000',
+                success: '#00ff00',
+                info: '#00ff00'
+            };
+
+            notification.style.borderColor = colors[type] || colors.info;
+            notification.style.color = colors[type] || colors.info;
+            notification.style.background = `rgba(${type === 'error' ? '255,0,0' : '0,255,0'}, 0.1)`;
+
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 4000);
+        }
+
+        // Mostrar errores
+        function showError(elementId, message) {
+            document.getElementById(elementId).textContent = message;
+        }
+
+        // Eventos de teclado
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('messageInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault(); // Evitar salto de línea
+                    sendMessage();
+                }
+            });
+
+            const userInputs = ['usernameInput', 'roomInput'];
+            userInputs.forEach(id => {
+                document.getElementById(id).addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' && !document.getElementById('joinBtn').disabled) {
+                        joinChat();
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
